@@ -1,3 +1,4 @@
 include README.md
 include requirements.txt
 include imagecolortemp/data/*.txt
+include imagecolortemp/README.md
