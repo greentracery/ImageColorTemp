@@ -1,8 +1,13 @@
 # ImageColorTemp API Reference / Справочник API
 
 ---
+_Note. This API documentation was generated using AI; please verify its accuracy against the actual source code._
 
-## English
+_Замечание. Эта документация АПИ сгененрирована с помощью ИИ, при использовании проверяйте соответствие актуальному программному коду._
+
+---
+
+## API Reference (En):
 
 All core classes and functions can be imported directly from the top-level package `imagecolortemp`:
 
@@ -108,7 +113,7 @@ Wrapper around `cv2.VideoCapture` for reading frames from USB cameras, video fil
 
 ---
 
-## Русский
+## Справочник API (Ru):
 
 Все основные классы и функции доступны для прямого импорта из корневого пакета `imagecolortemp`:
 
