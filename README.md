@@ -61,6 +61,14 @@ or
 
 ## Import libraries:
 
+The libraries in this project are suitable for reuse in other solutions.
+To do this, import the relevant modules and functions, as shown in the code example below.
+List of available functions/methods and their descriptions in the [API reference](./imagecolortemp/README.md)
+
+Библиотеки данного проекта подходят для повторного использования в других решениях. 
+Для этого импортируйте соответствующие модули и функции, как в примере кода ниже. 
+Список доступных функций/методов и их описание в [Справочнике API](./imagecolortemp/README.md)
+
 ```python
 
     from imagecolortemp import ColorTempModel, IMG2Layers
@@ -71,18 +79,20 @@ or
 
 ```
 
-Screenshots:
+## Screenshots:
 
-- Normal lightning, ~5000 К:
+- Normal light, ~5000 К:
 
-![Normal lightning, ~5000 К](img/normal_lightning.jpg)
+![Normal light, ~5000 К](.img/normal_lightning.jpg)
 
-- UV-lamp, ~ 8000-40000 K (camera w/o UV-filter):
+- UV-lamp 395 nm, ~ 8000-40000 K (camera w/o UV-filter):
 
-![UV-lamp, ~ 8000-40000 K (camera w/o UV-filter)](img/uv_lightning.jpg)
+![UV-lamp, ~ 8000-40000 K (camera w/o UV-filter)](.img/uv_lightning.jpg)
 
 - Red lamp , ~ 3700 K:
 
-![Red lamp, ~ 3700 K](img/red_lamp.jpg)
+![Red lamp, ~ 3700 K](.img/red_lamp.jpg)
 
+- New interface with IQA and settings form (~ 40000 K, 395 nm UV lamp + camera w/o UV-filter):
 
+![New interface with IQA and settings form](.iqa_new_interface.jpg)
