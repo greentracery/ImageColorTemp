@@ -83,16 +83,16 @@ List of available functions/methods and their descriptions in the [API reference
 
 - Normal light, ~5000 К:
 
-![Normal light, ~5000 К](.img/normal_lightning.jpg)
+![Normal light, ~5000 К](img/normal_lightning.jpg)
 
 - UV-lamp 395 nm, ~ 8000-40000 K (camera w/o UV-filter):
 
-![UV-lamp, ~ 8000-40000 K (camera w/o UV-filter)](.img/uv_lightning.jpg)
+![UV-lamp, ~ 8000-40000 K (camera w/o UV-filter)](img/uv_lightning.jpg)
 
 - Red lamp , ~ 3700 K:
 
-![Red lamp, ~ 3700 K](.img/red_lamp.jpg)
+![Red lamp, ~ 3700 K](img/red_lamp.jpg)
 
 - New interface with IQA and settings form (~ 40000 K, 395 nm UV lamp + camera w/o UV-filter):
 
-![New interface with IQA and settings form](.iqa_new_interface.jpg)
+![New interface with IQA and settings form](img/iqa_new_interface.jpg)
