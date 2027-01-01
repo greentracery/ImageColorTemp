@@ -140,7 +140,61 @@ class TestIMG2Layers(unittest.TestCase):
             self.assertEqual(loaded_rgba.shape, (16, 16, 4))
             self.assertTrue(np.array_equal(loaded_rgba, original))
 
+    def test_get_max_channel_rmse(self) -> None:
+        """ проверяет расчёт максимального RMSE между каналами R, G, B """
+        r = np.full((10, 10), 100, dtype=np.uint8)
+        g = np.full((10, 10), 100, dtype=np.uint8)
+        b = np.full((10, 10), 100, dtype=np.uint8)
+        self.assertEqual(self.helper.get_max_channel_rmse(r, g, b), 0.0)
+
+        # R и G совпадают (RMSE=0), но B отличается на 10 -> должен вернуться максимум (10.0)
+        b_shifted = np.full((10, 10), 110, dtype=np.uint8)
+        self.assertAlmostEqual(self.helper.get_max_channel_rmse(r, g, b_shifted), 10.0)
+
+    def test_gpu_grayscale_detect(self) -> None:
+        """ проверяет детекцию Ч/Б кадра с микрорасхождениями после GPU-декодирования """
+        r = np.full((10, 10), 120, dtype=np.uint8)
+        g = np.full((10, 10), 121, dtype=np.uint8)
+        b = np.full((10, 10), 120, dtype=np.uint8)
+
+        # RMSE = 1.0 < 1.5 -> True
+        self.assertTrue(self.helper.gpu_grayscale_detect(r, g, b, gray_rmse_threshold=1.5))
+        # При строгом пороге 0.5 -> False
+        self.assertFalse(self.helper.gpu_grayscale_detect(r, g, b, gray_rmse_threshold=0.5))
+
+    def test_is_grayscale_rgb(self) -> None:
+        """ проверяет определение Ч/Б режима (CPU, GPU с шумом YUV->RGB, цветной кадр и валидацию) """
+        # 1. Идеальный Ч/Б кадр (CPU декодинг: R == G == B)
+        r_cpu = np.full((10, 10), 80, dtype=np.uint8)
+        g_cpu = np.full((10, 10), 80, dtype=np.uint8)
+        b_cpu = np.full((10, 10), 80, dtype=np.uint8)
+        self.assertTrue(self.helper.is_grayscale_rgb(r_cpu, g_cpu, b_cpu))
+
+        # 2. Ч/Б кадр после GPU-декодирования (расхождение на 1 единицу, RMSE = 1.0 < 1.5)
+        g_gpu = np.full((10, 10), 81, dtype=np.uint8)
+        self.assertTrue(self.helper.is_grayscale_rgb(r_cpu, g_gpu, b_cpu))
+
+        # 3. Цветной кадр (все каналы сильно отличаются)
+        b_color = np.full((10, 10), 150, dtype=np.uint8)
+        self.assertFalse(self.helper.is_grayscale_rgb(r_cpu, g_cpu, b_color))
+
+        # 4. Монохромный цветной кадр (R == G, но B сильно отличается — защита от ложного срабатывания)
+        self.assertFalse(self.helper.is_grayscale_rgb(r_cpu, r_cpu, b_color))
+
+        # 5. Валидация некорректных размеров и пустых массивов
+        with self.assertRaises(ValueError):
+            self.helper.is_grayscale_rgb(
+                np.zeros((10, 10), dtype=np.uint8),
+                np.zeros((10, 12), dtype=np.uint8),
+                np.zeros((10, 10), dtype=np.uint8),
+            )
+        with self.assertRaises(ValueError):
+            self.helper.is_grayscale_rgb(
+                np.zeros((0, 0), dtype=np.uint8),
+                np.zeros((0, 0), dtype=np.uint8),
+                np.zeros((0, 0), dtype=np.uint8),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
-

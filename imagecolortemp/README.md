@@ -95,6 +95,12 @@ Utility class for splitting color layers, converting between RGB/BGR and CMYK sp
   Converts a NumPy array into a `PIL.Image.Image` object.
 * **`img_to_array(img_filename: str, keep_alpha: bool = False) -> np.ndarray`** *(static, deprecated)*
   Loads an image file directly into a NumPy array without lossy JPEG re-encoding.
+* **`is_grayscale_rgb(r: np.ndarray, g: np.ndarray, b: np.ndarray, gray_rmse_threshold: float = 1.5) -> bool`** *(classmethod)*
+  Checks whether an RGB frame is black-and-white / nightmode (supports both exact CPU decoding and hardware GPU decoding with minor YUV-to-RGB discrepancies).
+* **`gpu_grayscale_detect(r: np.ndarray, g: np.ndarray, b: np.ndarray, gray_rmse_threshold: float = 1.5) -> bool`** *(classmethod)*
+  Detects black-and-white frames after hardware GPU decoding (e.g., NVIDIA NVDEC) by comparing the maximum inter-channel RMSE against `gray_rmse_threshold`.
+* **`get_max_channel_rmse(r: np.ndarray, g: np.ndarray, b: np.ndarray) -> float`** *(static)*
+  Computes the maximum Root Mean Square Error (RMSE) across all pairs of 2D color channels `(R, G, B)`.
 
 ### 4. Video Stream Capture (`VideoCapture`)
 
@@ -201,6 +207,12 @@ from imagecolortemp import (
   Конвертирует массив NumPy в объект `PIL.Image.Image`.
 * **`img_to_array(img_filename: str, keep_alpha: bool = False) -> np.ndarray`** *(статический, устаревший)*
   Загружает файл изображения напрямую в массив NumPy без повторного сжатия с потерями.
+* **`is_grayscale_rgb(r: np.ndarray, g: np.ndarray, b: np.ndarray, gray_rmse_threshold: float = 1.5) -> bool`** *(метод класса)*
+  Проверяет, является ли RGB-кадр черно-белым (ночной режим / nightmode) при программном CPU-декодировании или аппаратном GPU-декодировании с небольшими расхождениями YUV→RGB.
+* **`gpu_grayscale_detect(r: np.ndarray, g: np.ndarray, b: np.ndarray, gray_rmse_threshold: float = 1.5) -> bool`** *(метод класса)*
+  Определяет Ч/Б кадры после аппаратного GPU-декодирования (например, NVIDIA NVDEC), сравнивая максимальное межканальное RMSE с порогом `gray_rmse_threshold`.
+* **`get_max_channel_rmse(r: np.ndarray, g: np.ndarray, b: np.ndarray) -> float`** *(статический)*
+  Вычисляет максимальное среднеквадратичное отклонение (RMSE) между всеми парами 2D-слоёв `(R, G, B)`.
 
 ### 4. Захват видеопотока (`VideoCapture`)
 

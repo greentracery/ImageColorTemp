@@ -165,7 +165,8 @@ class IMG2Layers:
     def get_median_colorvalues(
         color_layers: Sequence[np.ndarray]
     ) -> List[int]:
-        """Return median value for all pixels for each color layer.
+        """
+        Return median value for all pixels for each color layer.
         Возвращает медианное значение по всем пикселям для каждого цветового слоя.
         
         :param color_layers: sequence of 2D color layer numpy.arrays / последовательность 2D-массивов цветовых слоёв
@@ -189,9 +190,10 @@ class IMG2Layers:
         average_layer_values: Sequence[Union[int, float]], 
         color_space: str = 'RGB',
     ) -> int:
-        """Return average image brightness in [0..100] range.
+        """
+        Return average image brightness in [0..100] range.
         Возвращает среднюю яркость изображения в диапазоне [0..100].
-
+        
         :param average_layer_values: sequence of color layer's average values (0..255) / последовательность средних значений цветовых слоёв (0..255)
         :param color_space: 'RGB' or 'RGBA' (uses HSV Value channel), or 'CMYK' (uses inverse K / max ink) / цветовое пространство: 'RGB', 'RGBA' (канал Value модели HSV) или 'CMYK'
         :return: int: brightness in [0..100] range / целое число: яркость в диапазоне [0..100]
@@ -223,7 +225,8 @@ class IMG2Layers:
         image: np.ndarray, 
         expected_channels: int,
     ) -> np.ndarray:
-        """Validate array and normalize values to float32 in [0.0, 1.0] range.
+        """
+        Validate array and normalize values to float32 in [0.0, 1.0] range.
         Проверяет входной массив и нормализует значения к типу float32 в диапазоне [0.0, 1.0].
         
         :param image: input 3D numpy.ndarray / входной 3D-массив numpy
@@ -251,9 +254,10 @@ class IMG2Layers:
         image: np.ndarray, 
         is_bgr: bool = False,
     ) -> np.ndarray:
-        """Convert RGB (or BGR) image to CMYK (uint8 [0, 255]).
+        """
+        Convert RGB (or BGR) image to CMYK (uint8 [0, 255]).
         Конвертирует изображение из RGB (или BGR) в CMYK (uint8 [0, 255]).
-
+        
         :param image: 3D numpy.ndarray of shape (H, W, 3) / 3D-массив numpy формы (H, W, 3)
         :param is_bgr: True if input image has BGR channel order (e.g., from OpenCV) / True, если каналы идут в порядке BGR (например, из OpenCV)
         :return: 3D numpy.ndarray of shape (H, W, 4) in CMYK format / 3D-массив numpy формы (H, W, 4) в формате CMYK
@@ -289,9 +293,10 @@ class IMG2Layers:
         image: np.ndarray,
         to_bgr: bool = False,
     ) -> np.ndarray:
-        """Convert CMYK image to RGB (or BGR) (uint8 [0, 255]).
+        """
+        Convert CMYK image to RGB (or BGR) (uint8 [0, 255]).
         Конвертирует изображение из CMYK в RGB (или BGR) (uint8 [0, 255]).
-
+        
         :param image: 3D numpy.ndarray of shape (H, W, 4) / 3D-массив numpy формы (H, W, 4)
         :param to_bgr: True if output should have BGR channel order (for OpenCV) / True, если на выходе нужен порядок каналов BGR (для OpenCV)
         :return: 3D numpy.ndarray of shape (H, W, 3) in RGB/BGR format / 3D-массив numpy формы (H, W, 3) в формате RGB/BGR
@@ -308,3 +313,93 @@ class IMG2Layers:
         channels = [b, g, r] if to_bgr else [r, g, b]
         
         return np.rint(np.stack(channels, axis=-1) * 255.0).astype(np.uint8)
+    
+    @classmethod
+    def is_grayscale_rgb(
+        cls,
+        r: np.ndarray,
+        g: np.ndarray,
+        b: np.ndarray,
+        gray_rmse_threshold: float = 1.5,
+    ) -> bool:
+        """
+        Checks whether a frame is black and white (using CPU or hardware-accelerated GPU decoding).
+        This applies if the camera that captured the image is operating in black-and-white or night mode,
+        and the frame nonetheless contains all three color channels (R, G, and B).
+        Проверяет, является ли кадр черно-белым (CPU или аппаратный GPU декодинг),
+        если камера работает в ч/б или nightmode и кадр содержит все три слоя R, G, B.
+        
+        :param r: Red-layer 2D matrix / 2D-матрица красного слоя
+        :param g: Green-layer 2D matrix / 2D-матрица зеленого слоя
+        :param b: Blue-layer 2D matrix / 2D-матрица синего слоя
+        :param gray_rmse_threshold: RMSE threshold for GPU decoding (0..255), default 1.5 / порог RMSE для GPU-декодера
+        :return: True if frame is grayscale, False otherwise / True, если кадр черно-белый
+        """
+        if not (r.shape == g.shape == b.shape) or r.ndim != 2:
+            raise ValueError(f"Expected 2D arrays of identical shape, got {r.shape}, {g.shape}, {b.shape}")
+        if r.size == 0:
+            raise ValueError("Empty color layers are not supported")
+
+        # Быстрая проверка на идеальное совпадение слоев (программный декодинг без цветного OSD)
+        if np.array_equal(r, g) and np.array_equal(g, b):
+            return True
+        
+        # Проверка для аппаратного декодера GPU (NVIDIA NVDEC) и кадров с цветным OSD
+        return cls.gpu_grayscale_detect(r, g, b, gray_rmse_threshold=gray_rmse_threshold)
+
+    @classmethod
+    def gpu_grayscale_detect(
+        cls, 
+        r: np.ndarray, 
+        g: np.ndarray, 
+        b: np.ndarray,
+        gray_rmse_threshold: float = 1.5,
+    ) -> bool:
+        """
+        Identifies black-and-white frames following hardware-based GPU decoding,
+        where the R, G, and B channels exhibit minor discrepancies due to YUV-to-RGB conversion.
+        Определяет Ч/Б кадры после аппаратного GPU-декодирования (например, NVIDIA NVDEC), 
+        где каналы R, G, B имеют незначительные расхождения из-за конвертации YUV->RGB.
+        
+        Note: При использовании аппаратного декодера GPU Nvidea выяснилось, что кадры c камеры в grayscale-mode 
+        не совпадают по слоям r, g, b - в отличие от программного декодинга на CPU.
+        Это нетривиальная проблема аппаратного декодирования (NVDEC от NVIDIA), при котором в Ч/Б кадрах возникают 
+        микроскопические расхождения между каналами R, G, B из-за особенностей конвертации цветовых пространств (YUV -> RGB)
+        
+        :param r: Red-layer 2D matrix / 2D матрица красного слоя
+        :param g: Green-layer 2D matrix / 2D матрица зеленого слоя
+        :param b: Blue-layer 2D matrix / 2D матрица синего слоя
+        :param gray_rmse_threshold: RMSE threshold for NVIDIA GPU decoder (0..255), default 1.5 / порог RMSE для GPU-декодера NVIDIA
+        :return: True if max channel RMSE is below threshold / True, если максимальное RMSE ниже порога
+        """
+        return cls.get_max_channel_rmse(r, g, b) < gray_rmse_threshold
+        
+    @staticmethod
+    def get_max_channel_rmse(
+        r: np.ndarray, 
+        g: np.ndarray, 
+        b: np.ndarray,
+    ) -> float:
+        """
+        Returns the maximum RMSE across the R, G, and B color channels.
+        Возвращает максимальное максимальное среднеквадратичное отклонение (RMSE) между цветовыми каналами R, G, B.
+        
+        Note: Евклидова норма (np.linalg.norm) растет пропорционально квадратному корню из числа 
+        пикселей, поэтому деление на линейное количество пикселей (imgsize / 3, то есть N) 
+        для одного статичного порога дает разные результаты на HD (720p) и 4K камерах.
+        Решение - использовать независимую от разрешения кадра метрику - максимальное среднеквадратичное отклонение (RMSE). 
+        
+        :param r: Red-layer matrix / матрица красного слоя
+        :param g: Green-layer matrix / матрица зеленого слоя
+        :param b: Blue-layer matrix / матрица синего слоя
+        :return: Maximum RMSE value across channel pairs / максимальное значение RMSE между парами каналов
+        """
+        rf = r.astype(np.float32)
+        gf = g.astype(np.float32)
+        bf = b.astype(np.float32)
+        
+        rmse_rg = np.sqrt(np.mean((rf - gf) ** 2))
+        rmse_gb = np.sqrt(np.mean((gf - bf) ** 2))
+        rmse_rb = np.sqrt(np.mean((rf - bf) ** 2))
+
+        return float(max(rmse_rg, rmse_gb, rmse_rb))
